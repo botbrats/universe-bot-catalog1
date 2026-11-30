@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Handy-Candy Workday Archive</title>
+<style>
+body{font:16px system-ui;max-width:950px;margin:28px auto;padding:18px;background:#f5faf8;color:#183139}
+a,button{font:inherit}button{padding:9px 13px;margin:6px;cursor:pointer}
+article{background:#fff;border:1px solid #cbdad4;border-radius:10px;padding:16px;margin:14px 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f8f7;padding:12px}
+summary{cursor:pointer;font-weight:700} .muted{color:#53666a}
+</style>
+<h1>Handy-Candy Workday Archive 🍬</h1>
+<p class="muted">Saved work sessions from this browser. Open a workday to review its inbox snapshot, conversations, drafts, sent log, and unsaved work.</p>
+<p><a href="/mail.html">← Return to active email workspace</a></p>
+<p id="archive-status" role="status"></p>
+<div id="archives"></div>
+<script>
+const KEY="candy-workday-archives-v1";
+const root=document.getElementById("archives");
+function safe(value){return String(value??"")}
+function render(){
+ let items=[];try{items=JSON.parse(localStorage.getItem(KEY)||"[]")}catch{}
+ root.replaceChildren();
+ if(!items.length){document.getElementById("archive-status").textContent="No archived workdays in this browser yet.";return}
+ document.getElementById("archive-status").textContent=items.length+" archived workday(s).";
+ for(const item of items){
+  const card=document.createElement("article"),details=document.createElement("details"),summary=document.createElement("summary");
+  summary.textContent=new Date(item.savedAt).toLocaleString()+" · "+(item.drafts||[]).length+" draft/log item(s) · "+(item.inbox||[]).length+" inbox message(s)";
+  details.append(summary);
+  const intro=document.createElement("p");intro.textContent="This is a saved snapshot. It does not change or delete messages in Gmail.";details.append(intro);
+  const inbox=document.createElement("h3");inbox.textContent="Inbox snapshot";details.append(inbox);
+  const inboxBody=document.createElement("pre");inboxBody.textContent=(item.inbox||[]).join("\n\n----------------\n\n")||"No inbox messages were loaded.";details.append(inboxBody);
+  const thread=document.createElement("h3");thread.textContent="Opened conversation";details.append(thread);
+  const threadBody=document.createElement("pre");threadBody.textContent=item.thread||"No conversation was open.";details.append(threadBody);
+  const drafts=document.createElement("h3");drafts.textContent="Drafts and delivery log";details.append(drafts);
+  for(const d of item.drafts||[]){const block=document.createElement("pre");block.textContent="Status: "+d.status+"\nTo: "+(d.to||"Not supplied")+"\nSubject: "+d.subject+"\n\n"+d.body;details.append(block)}
+  const unsaved=document.createElement("h3");unsaved.textContent="Unsaved compose / imported work";details.append(unsaved);
+  const unsavedBody=document.createElement("pre");unsavedBody.textContent=JSON.stringify({compose:item.compose||{},preparedInquiries:item.preparedInquiries||[]},null,2);details.append(unsavedBody);
+  card.append(details);root.append(card);
+ }
+}
+render();
+</script></html>

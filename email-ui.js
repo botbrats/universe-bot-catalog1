@@ -1,5 +1,10 @@
 const statusNode=document.getElementById("status"),draftNode=document.getElementById("drafts");
 let drafts=[], preparedInquiries=[];
+const ARCHIVE_KEY="candy-workday-archives-v1";
+function archives(){try{return JSON.parse(localStorage.getItem(ARCHIVE_KEY)||"[]")}catch{return []}}
+function archivedThreadIds(){return new Set(archives().flatMap(a=>a.threadIds||[]))}
+function archivedDraftIds(){return new Set(archives().flatMap(a=>a.draftIds||[]))}
+
 document.getElementById("sign-out").onclick=async()=>{try{const r=await fetch("/api/email/logout",{method:"POST"});if(!r.ok)throw new Error("Could not sign out.");drafts=[];preparedInquiries=[];render();document.getElementById("compose").reset();status("Signed out.")}catch(e){status(e.message)}};
 async function api(path="",method="GET",body) {
  const r=await fetch("/api/email/drafts"+path,{method,headers:{"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
@@ -12,11 +17,13 @@ async function gmailApi(path) {
 }
 const inboxNode=document.getElementById("inbox-list"),threadNode=document.getElementById("thread-view"),inboxStatus=document.getElementById("inbox-status");
 function inboxMessage(text){inboxStatus.textContent=text}
+window.candyLoadedThreadIds=[];
 async function loadInbox(){
  inboxMessage("Loading Gmail inbox…");inboxNode.replaceChildren();threadNode.replaceChildren();
  try{
   const data=await gmailApi("/api/email/inbox?maxResults=25&q=in:inbox");
-  for(const m of data.messages||[]){
+  window.candyLoadedThreadIds=(data.messages||[]).filter(m=>!archivedThreadIds().has(m.threadId)).map(m=>m.threadId);
+  for(const m of (data.messages||[]).filter(m=>!archivedThreadIds().has(m.threadId))){
    const row=document.createElement("article"),title=document.createElement("strong"),meta=document.createElement("p"),snippet=document.createElement("p"),open=document.createElement("button");
    title.textContent=m.subject;meta.textContent=(m.from||"Unknown sender")+" · "+(m.date||"");
    snippet.textContent=m.snippet||"";open.textContent="Open conversation";open.onclick=()=>openThread(m.threadId);
@@ -63,7 +70,7 @@ async function openThread(threadId){
  }catch(e){inboxMessage(e.message)}
 }
 document.getElementById("refresh-inbox").onclick=loadInbox;
-async function reload(message="Drafts and delivery log loaded."){const data=await api();drafts=data.drafts;render();status(message)}
+async function reload(message="Drafts and delivery log loaded."){const data=await api();drafts=(data.drafts||[]).filter(d=>!archivedDraftIds().has(d.id));render();status(message)}
 function render(){
  draftNode.replaceChildren();
  for(const d of drafts){
@@ -127,6 +134,31 @@ document.getElementById("load-ten").onclick=async e=>{
  }catch(e){status("Import stopped: "+e.message+" Already imported drafts remain saved; retrying identical drafts will not create duplicates.")}finally{e.target.disabled=false}
 };
 reload().catch(e=>status(e.message));
+document.getElementById("start-workday").onclick=async()=>{
+ if(!window.confirm("Save this workday to the archive and start a clean workspace? Nothing will be deleted from Gmail, and no email will be sent."))return;
+ const button=document.getElementById("start-workday");button.disabled=true;
+ try{
+  const entry={
+   id:crypto.randomUUID(),savedAt:new Date().toISOString(),
+   inbox:[...inboxNode.querySelectorAll("article")].map(a=>a.innerText),
+   thread:threadNode.innerText||"",
+   drafts:drafts.map(d=>({...d})),
+   compose:Object.fromEntries(new FormData(document.getElementById("compose"))),
+   preparedInquiries:preparedInquiries.map(x=>({...x})),
+   threadIds:window.candyLoadedThreadIds||[],
+   draftIds:drafts.map(d=>d.id)
+  };
+  const saved=archives();saved.unshift(entry);
+  localStorage.setItem(ARCHIVE_KEY,JSON.stringify(saved));
+  drafts=[];preparedInquiries=[];render();
+  inboxNode.replaceChildren();threadNode.replaceChildren();
+  document.getElementById("inquiry-file").value="";
+  const form=document.getElementById("compose");form.reset();delete form.dataset.id;delete form.dataset.revision;
+  inboxMessage("New workday started. Previously archived inbox conversations will stay out of this workspace.");
+  status("Workday saved to Archive. Your workspace is clear.");
+ }catch(e){status("Could not archive this workday: "+e.message)}
+ finally{button.disabled=false}
+};
 document.getElementById("clear-all").onclick=()=>{
  if(!window.confirm("Clear the current unsaved import selection and compose fields? Saved drafts and sent emails will not be deleted."))return;
  preparedInquiries=[];
