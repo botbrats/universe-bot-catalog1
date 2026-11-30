@@ -126,8 +126,14 @@ document.getElementById("load-ten").onclick=async e=>{
  if(!preparedInquiries.length){status("Choose a prepared inquiry JSON file first.");return}
  e.target.disabled=true;
  try{
-  let saved=0;
-  for(const d of preparedInquiries){await api("","POST",d);saved++}
+  let saved=0;const importedIds=[];
+  for(const d of preparedInquiries){const result=await api("","POST",d);if(result.draft?.id)importedIds.push(result.draft.id);saved++}
+  // If an imported inquiry already exists in the queue, restore it from the local workday archive.
+  const imported=new Set(importedIds);
+  if(imported.size){
+   const savedArchives=archives().map(a=>({...a,draftIds:(a.draftIds||[]).filter(id=>!imported.has(id))}));
+   localStorage.setItem(ARCHIVE_KEY,JSON.stringify(savedArchives));
+  }
   await reload(saved+" drafts imported into the private queue. Nothing was sent. Review each message and approve individually.");
   preparedInquiries=[];
   document.getElementById("inquiry-file").value="";
