@@ -4,7 +4,8 @@ This folder is a separate public-business launch starter. It was added on the `b
 
 ## Current scope
 - Responsive directory page for the 14 named brands.
-- Clickable in-page launch profiles.
+- Fourteen separate brand landing-page starter files under `sites/`, linked from the directory.
+- Clickable directory cards that open each brand's individual page.
 - Separate link to the original personal workshop repository.
 - Dark executive/celestial visual direction.
 - No fabricated reviews, customer numbers, licenses, booking availability, payment links, or operational claims.
@@ -20,7 +21,7 @@ This folder is a separate public-business launch starter. It was added on the `b
 - Individual brand storefronts and real product/service catalogs
 
 ## Cloudflare Pages deployment
-Create a new Pages project and connect this repository. Choose branch `business-launch-starter`, set the root directory to `business-launch` if the setup screen offers it, and use `business-launch` as the build output directory for a static site (no build command required). If the interface does not support the root directory setting, use the direct-upload flow with the contents of this folder. A successful deployment will receive a `*.pages.dev` address.
+Create a new Pages project and connect this repository. Choose branch `business-launch-starter`, set the root directory to `business-launch` and use `.` as the build output directory for a static site (no build command required). If you leave the root directory blank, use `business-launch` as the build output directory. If the interface does not support the root directory setting, use the direct-upload flow with the contents of this folder. A successful deployment will receive a `*.pages.dev` address.
 
 Do not connect the production project to the personal prototype branch. Keep the original `main` branch available for practice and archive use.
 
